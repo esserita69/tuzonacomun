@@ -1,4 +1,3 @@
-<!-- rebuild -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -506,20 +505,13 @@ footer{background:var(--ink);padding:44px 60px;}
     <div class="reveal reveal-delay-3">
       <div class="calc-form">
         <div class="calc-field"><label>Número de viviendas</label><input type="number" id="numViviendas" placeholder="Ej: 24" min="1"/></div>
-        <div class="calc-field"><label>Tipo de comunidad</label>
-          <select id="tipoComunidad">
-            <option value="1">Residencial estándar</option>
-            <option value="1.2">Con garaje y trasteros</option>
-            <option value="1.4">Con piscina y jardines</option>
-            <option value="1.6">Complejo con múltiples servicios</option>
-          </select>
-        </div>
-        <div class="calc-field"><label>Número de plantas</label><input type="number" id="numPlantas" placeholder="Ej: 6" min="1"/></div>
+        <div class="calc-field"><label>Número de plazas de garaje</label><input type="number" id="numGarajes" placeholder="Ej: 24 (0 si no hay)" min="0"/></div>
         <button class="calc-btn" onclick="calcularCuota()">Calcular estimación</button>
       </div>
       <div class="calc-result" id="calcResult">
         <div class="calc-result-val" id="calcVal">—</div>
-        <div class="calc-result-label">Cuota mensual estimada por vivienda</div>
+        <div class="calc-result-label">Cuota mensual total estimada (con IVA)</div>
+        <div id="calcDesglose" style="margin-top:18px;font-size:13px;font-weight:300;line-height:2;color:var(--ink3);border-top:1px solid var(--border);padding-top:14px;"></div>
         <p class="calc-result-note">* Estimación orientativa. La cuota final se pactará en función de los servicios requeridos. Contacte para un presupuesto personalizado.</p>
       </div>
     </div>
@@ -583,7 +575,7 @@ footer{background:var(--ink);padding:44px 60px;}
       <div class="contacto-items">
         <div class="contacto-item-row"><div class="contacto-item-icon">📍</div><div class="contacto-item-body"><h5>Dirección</h5><p>C/ Argantonio, Local Bajo Dcho.<br>Edificio Tres Reyes · 21003 Huelva</p></div></div>
         <div class="contacto-item-row"><div class="contacto-item-icon">📞</div><div class="contacto-item-body"><h5>Teléfono</h5><a href="tel:+34959261488">959 261 488</a></div></div>
-        <div class="contacto-item-row"><div class="contacto-item-icon">✉</div><div class="contacto-item-body"><h5>Correo electrónico</h5><a href="mailto:info@tuzonacomun.com">info@tuzonacomun.com</a><a href="mailto:administracion@tuzonacomun.com">administracion@tuzonacomun.com</a><a href="mailto:juridico@tuzonacomun.com">juridico@tuzonacomun.com</a></div></div>
+        <div class="contacto-item-row"><div class="contacto-item-icon">✉</div><div class="contacto-item-body"><h5>Correo electrónico</h5><a href="mailto:info@tuzonacomun.com">info@tuzonacomun.com</a><a href="mailto:administracion@tuzonacomun.com">administracion@tuzonacomun.com</a><a href="mailto:rafael@tuzonacomun.com">rafael@tuzonacomun.com</a></div></div>
         <div class="contacto-item-row"><div class="contacto-item-icon">🌐</div><div class="contacto-item-body"><h5>Web</h5><a href="https://www.tuzonacomun.com">www.tuzonacomun.com</a></div></div>
       </div>
     </div>
@@ -644,36 +636,48 @@ footer{background:var(--ink);padding:44px 60px;}
 </div>
 
 <script>
-/* ── Cursor personalizado ─────────────────────────────── */
+/* ── Cursor personalizado ─────────────────────────────────────── */
 const cursor=document.getElementById('cursor'),ring=document.getElementById('cursorRing');
 document.addEventListener('mousemove',e=>{
   cursor.style.left=e.clientX+'px';cursor.style.top=e.clientY+'px';
   setTimeout(()=>{ring.style.left=e.clientX+'px';ring.style.top=e.clientY+'px';},80);
 });
 
-/* ── Loader ───────────────────────────────────────────── */
+/* ── Loader ─────────────────────────────────────────────────────── */
 setTimeout(()=>{const l=document.getElementById('loader');if(l)l.classList.add('hidden');},2000);
 window.addEventListener('load',()=>setTimeout(()=>{const l=document.getElementById('loader');if(l)l.classList.add('hidden');},500));
 
-/* ── Reveal al scroll ─────────────────────────────────── */
+/* ── Reveal al scroll ─────────────────────────────────────────── */
 const obs=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');}),{threshold:0.1,rootMargin:'0px 0px -50px 0px'});
 document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
 
-/* ── Calculadora de cuota ─────────────────────────────── */
+/* ── Calculadora de cuota ───────────────────────────────────────── */
 function calcularCuota(){
   const v=parseInt(document.getElementById('numViviendas').value)||0;
-  const t=parseFloat(document.getElementById('tipoComunidad').value)||1;
-  const p=parseInt(document.getElementById('numPlantas').value)||1;
+  const g=parseInt(document.getElementById('numGarajes').value)||0;
   if(!v||v<1){alert('Por favor, introduce el número de viviendas');return;}
-  const fv=v<=10?1.3:v<=30?1.1:v<=60?1.0:0.9;
-  const fp=1+(p*0.02);
-  document.getElementById('calcVal').textContent=(18*t*fv*fp).toFixed(2)+' €';
+  const IVA=0.21;
+  const tarifaV=4.00;
+  const tarifaG=2.00;
+  const baseV=v*tarifaV;
+  const baseG=g*tarifaG;
+  const base=baseV+baseG;
+  const ivaImporte=base*IVA;
+  const total=base+ivaImporte;
+  document.getElementById('calcVal').textContent=total.toFixed(2)+' €';
+  let desglose=`<strong style="color:var(--ink);font-weight:500;">Desglose:</strong><br>`;
+  desglose+=`${v} viviendas × 4,00 € = <strong>${baseV.toFixed(2)} €</strong><br>`;
+  if(g>0) desglose+=`${g} plazas de garaje × 2,00 € = <strong>${baseG.toFixed(2)} €</strong><br>`;
+  desglose+=`<br>Base imponible: <strong>${base.toFixed(2)} €</strong><br>`;
+  desglose+=`IVA (21%): <strong>${ivaImporte.toFixed(2)} €</strong><br>`;
+  desglose+=`<span style="color:var(--teal);font-size:14px;font-weight:500;">Total mensual: <strong>${total.toFixed(2)} €</strong></span>`;
+  document.getElementById('calcDesglose').innerHTML=desglose;
   const r=document.getElementById('calcResult');
   r.classList.add('show');
   r.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
-/* ── Formulario de contacto con validación RGPD ───────── */
+/* ── Formulario de contacto con validación RGPD ───────────────── */
 function enviarFormulario(){
   const nombre=document.getElementById('fNombre').value;
   const contacto=document.getElementById('fContacto').value;
@@ -692,7 +696,7 @@ function enviarFormulario(){
   setTimeout(()=>{document.getElementById('formSuccess').style.display='block';},500);
 }
 
-/* ── Chat flotante ────────────────────────────────────── */
+/* ── Chat flotante ──────────────────────────────────────────────── */
 function toggleChat(){document.getElementById('chatBubble').classList.toggle('open');}
 
 /* ============================================================
@@ -754,16 +758,14 @@ function guardarConfigCookies(){
   const maps=document.getElementById('cookie-maps-chk').checked;
   _setCookie(maps?'all':'essential');
   ocultarBanner();
-  if(maps)cargarGoogleMaps();else mostrarPlaceholderMapa();
+  maps?cargarGoogleMaps():mostrarPlaceholderMapa();
 }
-
-/* ── Inicialización de cookies ────────────────────────── */
-(function initCookies(){
-  const c=_getCookie();
-  if(!c){mostrarBanner();mostrarPlaceholderMapa();}
-  else if(c==='all'){cargarGoogleMaps();document.getElementById('cookie-revoke-btn').style.display='block';}
+document.addEventListener('DOMContentLoaded',()=>{
+  const consent=_getCookie();
+  if(!consent){mostrarBanner();mostrarPlaceholderMapa();}
+  else if(consent==='all'){cargarGoogleMaps();document.getElementById('cookie-revoke-btn').style.display='block';}
   else{mostrarPlaceholderMapa();document.getElementById('cookie-revoke-btn').style.display='block';}
-})();
+});
 </script>
 </body>
 </html>
